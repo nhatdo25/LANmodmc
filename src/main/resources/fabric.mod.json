@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "lantunnel",
+  "version": "${version}",
+  "name": "LAN Tunnel Relay",
+  "description": "Mở mạng LAN chuyên nghiệp qua máy chủ trung gian với giao diện trực quan, hỗ trợ cả tài khoản Crack.",
+  "authors": [
+    "Developer"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.lantunnel.LanTunnelFabricClient"
+    ]
+  },
+  "mixins": [
+    "lantunnel.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
