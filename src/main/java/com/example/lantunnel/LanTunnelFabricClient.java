@@ -12,6 +12,8 @@ import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+
 public class LanTunnelFabricClient implements ClientModInitializer {
     public static final String MOD_ID = "lantunnel";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -78,15 +80,22 @@ public class LanTunnelFabricClient implements ClientModInitializer {
             }
         }
 
-        // Chống người chơi crack đổi tên trùng với Host
+        // Kiểm tra và ngắt kết nối trên server thread để tránh tranh chấp danh sách người chơi.
         if (server != null && server.isRemote() && server.getPlayerManager() != null) {
-            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-                String ip = player.getIp();
-                boolean isLocal = "127.0.0.1".equals(ip) || "localhost".equals(ip) || "0:0:0:0:0:0:0:1".equals(ip);
-                if (!isLocal && player.getGameProfile().getName().equalsIgnoreCase(hostName)) {
-                    player.networkHandler.disconnect(Text.literal("§c[LAN Tunnel] Tên nhân vật trùng với chủ phòng (Host)! Vui lòng đổi tên khác."));
+            server.execute(() -> {
+                // Tạo snapshot độc lập vì disconnect() sẽ làm thay đổi player list gốc.
+                for (ServerPlayerEntity player : List.copyOf(server.getPlayerManager().getPlayerList())) {
+                    String ip = player.getIp();
+                    boolean isLocal = "127.0.0.1".equals(ip)
+                            || "localhost".equals(ip)
+                            || "0:0:0:0:0:0:0:1".equals(ip);
+                    if (!isLocal && player.getGameProfile().getName().equalsIgnoreCase(hostName)) {
+                        player.networkHandler.disconnect(Text.literal(
+                                "§c[LAN Tunnel] Tên nhân vật trùng với chủ phòng (Host)! Vui lòng đổi tên khác."
+                        ));
+                    }
                 }
-            }
+            });
         }
     }
 
