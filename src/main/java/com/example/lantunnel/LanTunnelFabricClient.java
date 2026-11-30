@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.UUID;
 
 public class LanTunnelFabricClient implements ClientModInitializer {
     public static final String MOD_ID = "lantunnel";
@@ -36,6 +37,7 @@ public class LanTunnelFabricClient implements ClientModInitializer {
     public static String roomPassword = "";
     private static boolean wasPublished = false;
     private static String hostName = "";
+    private static UUID hostUuid;
 
     @Override
     public void onInitializeClient() {
@@ -58,6 +60,7 @@ public class LanTunnelFabricClient implements ClientModInitializer {
             wasPublished = true;
             int lanPort = server.getServerPort();
             hostName = client.getSession().getUsername();
+            hostUuid = client.player != null ? client.player.getUuid() : client.getSession().getUuidOrNull();
 
             // Bật/tắt xác thực Mojang theo thiết lập trên UI
             server.setOnlineMode(!allowCrackedPlayers);
