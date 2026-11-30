@@ -28,7 +28,7 @@ public abstract class OpenToLanScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void lantunnel$initCustomUi(CallbackInfo ci) {
         int centerX = this.width / 2;
-        int panelY = 128;
+        int panelY = this.height - 84;
 
         // Nút bật/tắt Chơi Crack kèm Tooltip giải thích
         ButtonWidget crackBtn = ButtonWidget.builder(
@@ -72,7 +72,7 @@ public abstract class OpenToLanScreenMixin extends Screen {
     @Inject(method = "render", at = @At("TAIL"))
     private void lantunnel$renderCard(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         int centerX = this.width / 2;
-        int panelY = 128;
+        int panelY = this.height - 84;
 
         // Thẻ Card hiện đại bao quanh khu vực LAN Tunnel
         context.fill(centerX - 155, panelY, centerX + 155, panelY + 44, 0x65000000);
