@@ -83,7 +83,7 @@ public class LanTunnelFabricClient implements ClientModInitializer {
                 // Snapshot được tạo ngay trên server thread; disconnect không làm lỗi iterator.
                 for (ServerPlayerEntity player : new ArrayList<>(server.getPlayerManager().getPlayerList())) {
                     // Host của integrated server dùng LocalConnection, không dựa vào IP loopback.
-                    boolean isLocalHostConnection = player.networkHandler.connection.isLocal();
+                    boolean isLocalHostConnection = player.networkHandler.getConnection().isLocal();
                     if (!isLocalHostConnection
                             && player.getGameProfile().getName().equalsIgnoreCase(hostName)) {
                         player.networkHandler.disconnect(Text.literal(
