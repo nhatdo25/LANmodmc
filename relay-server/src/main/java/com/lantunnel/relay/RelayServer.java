@@ -208,8 +208,7 @@ public final class RelayServer {
         pending.timeout.cancel(false);
         Channel player = pending.playerChannel;
         Channel bridge = ctx.channel();
-        pending.room.sessions.remove(pending);
-        pending.room.sessions.add(pending);
+        pending.bridgeChannel = bridge;
 
         ChannelPipeline pipeline = bridge.pipeline();
         pipeline.remove("lineFrame");
@@ -275,7 +274,7 @@ public final class RelayServer {
                     System.out.println("Expired unbound session " + id);
                 }
             }, pendingTimeoutSeconds, TimeUnit.SECONDS);
-            sendLine(room.hostChannel.pipeline().context("control"), "NEW_PLAYER|" + id);
+            room.hostChannel.writeAndFlush("NEW_PLAYER|" + id + "\\n");
             System.out.println("Pending player session " + id + " for room " + room.id);
         }
 
@@ -304,8 +303,6 @@ public final class RelayServer {
             ctx.close();
         }
     }
-
-    private Room findRoomByPort(SocketAddressAddress address) { return null; }
 
     private Room findRoomByPort(java.net.SocketAddress address) {
         if (!(address instanceof InetSocketAddress inet)) return null;
