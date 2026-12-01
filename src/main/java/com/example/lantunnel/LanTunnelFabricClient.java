@@ -12,8 +12,7 @@ import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.ArrayList;
 
 public class LanTunnelFabricClient implements ClientModInitializer {
     public static final String MOD_ID = "lantunnel";
@@ -37,7 +36,6 @@ public class LanTunnelFabricClient implements ClientModInitializer {
     public static String roomPassword = "";
     private static boolean wasPublished = false;
     private static String hostName = "";
-    private static UUID hostUuid;
 
     @Override
     public void onInitializeClient() {
@@ -45,12 +43,9 @@ public class LanTunnelFabricClient implements ClientModInitializer {
         allowCrackedPlayers = config.defaultAllowCracked;
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onEndClientTick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stopTunnel());
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            stopTunnel();
-        });
-
-        LOGGER.info("LAN Tunnel Relay (Fabric 1.20.1) initialized with Pro UI/UX!");
+        LOGGER.info("LAN Tunnel Relay v2.1 (Fabric 1.20.1) initialized!");
     }
 
     private void onEndClientTick(MinecraftClient client) {
@@ -60,22 +55,21 @@ public class LanTunnelFabricClient implements ClientModInitializer {
             wasPublished = true;
             int lanPort = server.getServerPort();
             hostName = client.getSession().getUsername();
-            hostUuid = client.player != null ? client.player.getUuid() : client.getSession().getUuidOrNull();
 
-            // Bật/tắt xác thực Mojang theo thiết lập trên UI
             server.setOnlineMode(!allowCrackedPlayers);
 
             currentState = TunnelState.CONNECTING;
             publicAddress = "";
 
-            activeTunnel = new RelayTunnelClient(
+            RelayTunnelClient tunnel = new RelayTunnelClient(
                     config.relayHost,
                     config.relayPort,
                     lanPort,
                     hostName,
                     roomPassword
             );
-            new Thread(() -> activeTunnel.start(), "LAN-Tunnel-Fabric-Worker").start();
+            activeTunnel = tunnel;
+            new Thread(tunnel::start, "LAN-Tunnel-Fabric-Worker").start();
 
         } else if (server == null || !server.isRemote()) {
             if (wasPublished) {
@@ -83,16 +77,15 @@ public class LanTunnelFabricClient implements ClientModInitializer {
             }
         }
 
-        // Kiểm tra và ngắt kết nối trên server thread để tránh tranh chấp danh sách người chơi.
-        if (server != null && server.isRemote() && server.getPlayerManager() != null) {
+        // Chạy việc kiểm tra trên server thread để không đọc/sửa player list từ render thread.
+        if (server != null && server.isRemote()) {
             server.execute(() -> {
-                // Tạo snapshot độc lập vì disconnect() sẽ làm thay đổi player list gốc.
-                for (ServerPlayerEntity player : List.copyOf(server.getPlayerManager().getPlayerList())) {
-                    String ip = player.getIp();
-                    boolean isLocal = "127.0.0.1".equals(ip)
-                            || "localhost".equals(ip)
-                            || "0:0:0:0:0:0:0:1".equals(ip);
-                    if (!isLocal && player.getGameProfile().getName().equalsIgnoreCase(hostName)) {
+                // Snapshot được tạo ngay trên server thread; disconnect không làm lỗi iterator.
+                for (ServerPlayerEntity player : new ArrayList<>(server.getPlayerManager().getPlayerList())) {
+                    // Host của integrated server dùng LocalConnection, không dựa vào IP loopback.
+                    boolean isLocalHostConnection = player.networkHandler.connection.isLocal();
+                    if (!isLocalHostConnection
+                            && player.getGameProfile().getName().equalsIgnoreCase(hostName)) {
                         player.networkHandler.disconnect(Text.literal(
                                 "§c[LAN Tunnel] Tên nhân vật trùng với chủ phòng (Host)! Vui lòng đổi tên khác."
                         ));
