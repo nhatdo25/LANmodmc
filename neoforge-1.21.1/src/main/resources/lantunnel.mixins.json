@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.lantunnel.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ShareToLanScreenMixin",
+    "PauseScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
